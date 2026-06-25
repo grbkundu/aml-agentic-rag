@@ -1,5 +1,3 @@
-Great ask. Here is a practical discussion cheat-sheet you can use with reviewers.
-
 ## 1. What problem this solves
 - We are reducing AML investigation cycle time by turning manual evidence hunting into a controlled investigation workflow.
 - The design priority is not only speed, but regulatory-grade explainability and auditability.
@@ -68,7 +66,7 @@ Use this line:
 Use this line:
 - “The architecture is designed to fail safe, not fail open.”
 
-## 9. Honest limitations (good to acknowledge)
+## 9. Honest limitations 
 - Policy clause extraction is phase 2.
 - Full agent-run telemetry may be target-state depending on runtime path.
 - Coordinator-style dynamic multi-agent routing is roadmap, not current MVP default.
@@ -76,5 +74,5 @@ Use this line:
 Use this line:
 - “We intentionally prioritized controlled investigation closure over advanced autonomy in phase 1.”
 
-## 10. One-minute summary you can say in the meeting
+## 10. One-minute summary
 - “We implemented a case-first AML investigation workflow with mandatory human gates, evidence linkage, and audit traceability. LangGraph provides deterministic orchestration and pause/resume governance. The current MVP proves controlled end-to-end flow; phase 2 adds richer policy and telemetry depth.”
