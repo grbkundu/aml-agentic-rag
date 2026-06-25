@@ -1,0 +1,322 @@
+COMPREHENSIVE AML INVESTIGATION MANUAL
+======================================
+
+Part 1: Foundation Principles
+=============================
+
+Chapter 1.1: What is AML?
+Anti-Money Laundering (AML) comprises the laws, regulations, and procedures intended to stop the generation of income through illegal actions and the removal of the proceeds of crime from the financial system. Money laundering is a process by which illegal funds are made to appear legitimate.
+
+The three main stages of money laundering are:
+1. PLACEMENT: Introducing illegal money into financial system
+2. LAYERING: Complex transactions to obscure audit trail
+3. INTEGRATION: Returning seemingly legitimate money to criminal
+
+Chapter 1.2: Why AML Matters
+Financial institutions face severe penalties for AML violations:
+- Civil penalties: $25,000 per violation
+- Criminal penalties: 10 years imprisonment
+- Operating restrictions and license suspension
+- Reputational damage affecting customer base
+
+The 2020 Financial Action Task Force (FATF) Mutual Evaluation Report noted AML vulnerabilities in high-risk countries. Compliance is not optional; it is a business necessity.
+
+Chapter 1.3: Key Regulatory Frameworks
+The major regulatory frameworks governing AML include:
+
+Bank Secrecy Act (BSA) - 1970
+- Requires suspicious activity reporting
+- Mandates Know Your Customer procedures
+- Establishes Currency Transaction Report (CTR) filings
+- Penalties: Up to $25,000 per violation
+
+Anti-Money Laundering Act - 1986
+- Extends BSA to money service businesses
+- Criminalizes bulk cash smuggling
+- Establishes criminal liability for structuring
+
+USA PATRIOT Act - 2001
+- Strengthens AML provisions post-9/11
+- Requires beneficial ownership identification
+- Establishes anti-terrorism financing rules
+
+Financial Crimes Enforcement Network (FinCEN) Regulations
+- Issues guidance on CTR and SAR requirements
+- Maintains suspicious activity databases
+- Provides coordination for interagency efforts
+
+OFAC Sanctions Program
+- Maintains lists of Specially Designated Nationals (SDNs)
+- Restricts transactions with sanctioned countries/persons
+- Enforces export controls and economic sanctions
+
+International AML Standards
+- FATF 40 Recommendations for AML/CTF
+- Basel Committee on Banking Supervision
+- Egmont Group information sharing protocols
+
+Part 2: Customer Due Diligence
+=============================
+
+Chapter 2.1: Know Your Customer (KYC)
+KYC is the foundation of effective AML compliance. Financial institutions must:
+
+IDENTIFY: Verify customer identity with government-issued documentation
+- Passport or national ID card
+- Driver's license with address verification
+- For non-US entities: residence country documentation
+
+VERIFY: Conduct background checks and sanctions screening
+- OFAC SDN list screening (Specially Designated Nationals)
+- EU sanctions list screening
+- INTERPOL watchlist screening
+- UN Security Council list screening
+
+UNDERSTAND: Determine source of funds and business purpose
+- Customers must explain origin of deposits
+- Business purpose must be documented
+- High-risk customers require enhanced scrutiny
+
+Chapter 2.2: Enhanced Due Diligence (EDD)
+Certain customers require additional scrutiny beyond standard KYC:
+
+Politically Exposed Persons (PEPs)
+- High government officials and family members
+- Require additional documentation and approval
+- Enhanced transaction monitoring
+- Re-screening at regular intervals
+
+High-Risk Jurisdictions
+- Countries with weak AML enforcement
+- Sanctioned countries
+- Known as sources of proceeds of crime
+- Require senior management approval for relationships
+
+Cash-Intensive Businesses
+- Restaurants, casinos, retail operations
+- Require enhanced documentation of cash flows
+- Transaction monitoring for structuring patterns
+- Regular audits of business records
+
+Chapter 2.3: Beneficial Ownership
+For corporate customers, financial institutions must identify beneficial owners (>25% ownership):
+
+Required for:
+- Corporations
+- Partnerships
+- Trusts
+- Other legal entities
+
+Information required:
+- Legal name and DOB of beneficial owner
+- Address and identification
+- Percentage ownership
+- Ownership chain documentation
+
+Exceptions:
+- Publicly traded companies (>51% public ownership)
+- Government entities
+- Some institutional investors
+
+Part 3: Transaction Monitoring
+==============================
+
+Chapter 3.1: CTR Filing Requirements
+Currency Transaction Reports must be filed for transactions exceeding $10,000:
+
+Filing threshold: $10,000 (aggregate if multiple transactions same day)
+Filing deadline: Within 15 calendar days
+Information required: Customer info, amount, date, financial institution details
+Format: FinCEN Form 112
+
+Exemptions:
+- Government agencies
+- Specified financial institutions (broker-dealers, casinos with proper licenses)
+- Transactions initiated by same customer on different days
+
+Chapter 3.2: SAR Filing Requirements
+Suspicious Activity Reports must be filed within 30 days of detecting suspicious activity:
+
+Suspicious indicators:
+- Transaction involves known or suspected proceeds of crime
+- Transaction designed to evade reporting requirements
+- Transaction involves a Politically Exposed Person (PEP)
+- Pattern of structuring (breaking large transactions into smaller amounts)
+- Unusual geographic or counterparty patterns
+- Round-dollar amounts with no business purpose
+- Rapid movement of funds through multiple accounts
+- Cross-border transfers to high-risk jurisdictions
+- Transactions inconsistent with customer's business profile
+
+SAR filing procedures:
+- File with FinCEN immediately upon detection
+- Maintain secrecy (do not inform customer)
+- Document reasoning and supporting evidence
+- Maintain filing records for minimum 5 years
+
+Chapter 3.3: Structuring Detection
+Structuring (also called "smurfing") is the practice of breaking large transactions into smaller amounts to avoid reporting thresholds.
+
+Detection indicators:
+- Multiple transactions totaling >$10,000 same day
+- Round amounts just below reporting threshold ($9,999)
+- Multiple tellers or multiple days by same customer
+- Multiple physical locations of same bank
+- Deposits followed immediately by cash withdrawals
+- Series of transactions at different institutions
+
+Penalties for structuring:
+- Criminal offense even if underlying funds are legitimate
+- Penalties: up to $250,000 and 5 years imprisonment
+- Civil penalties: forfeiture of transaction amounts
+- Bank reporting requirements: must report to FinCEN
+
+Part 4: Investigation Procedures
+================================
+
+Chapter 4.1: Alert Triage
+When an alert is generated, follow this procedure:
+
+Step 1: Initial Assessment (15 minutes)
+- Review alert details and triggering rule
+- Assess alert quality (high false positive rate?)
+- Check customer history for prior alerts
+- Preliminary risk assessment
+
+Step 2: Evidence Gathering (30-60 minutes)
+- Pull transaction records
+- Review customer KYC documentation
+- Check OFAC/watchlist status
+- Review prior cases involving same customer
+- Gather policy documentation
+
+Step 3: Preliminary Finding (30 minutes)
+- Document findings and reasoning
+- Classify risk level (Low, Medium, High, Critical)
+- Determine if escalation warranted
+- Submit to manager for gate 1 review
+
+Chapter 4.2: Investigation Framework
+A systematic approach ensures consistent, defensible investigations:
+
+CONTEXT PHASE
+- Gather all relevant transaction data
+- Compile customer background
+- Review historical patterns
+- Document business relationship
+
+ANALYSIS PHASE
+- Compare transaction patterns to baseline
+- Assess for known AML typologies
+- Cross-check sanctions/watchlists
+- Evaluate policy alignment
+
+CONCLUSION PHASE
+- Synthesize findings into coherent narrative
+- Assess overall risk level
+- Determine recommended action
+- Cite supporting evidence for each finding
+
+DOCUMENTATION PHASE
+- Record all procedures and findings
+- Maintain audit trail of investigation
+- Prepare for potential regulatory review
+- Store evidence for minimum 5 years
+
+Chapter 4.3: Red Flag Detection
+Common AML red flags requiring investigation:
+
+Transaction Red Flags:
+- Threshold: Transaction >$10,000 requiring CTR
+- Structuring: Multiple transactions just below threshold
+- Round dollars: $10,000 exactly with no business purpose
+- Velocity: Large number of transactions in short period
+- Geography: Transfers to high-risk countries
+- Counterparty: Transactions with sanctioned entities
+
+Customer Profile Red Flags:
+- Business description unclear or implausible
+- Beneficial ownership structure complex or obscured
+- Previous negative news or adverse media
+- Multiple accounts with different names/addresses
+- Limited business activity but high transaction volume
+- Frequent changes to account activity or ownership
+
+Behavioral Red Flags:
+- Sudden change in transaction patterns
+- Request for large cash withdrawals
+- Attempt to avoid detection or reporting
+- Reluctance to provide required documentation
+- Inconsistent explanations for transactions
+- Multiple officers instructing same transaction
+
+Part 5: Compliance Standards
+===========================
+
+Chapter 5.1: Compliance Program Requirements
+Financial institutions must establish written AML compliance programs including:
+
+Designated Compliance Officer:
+- Senior executive responsible for compliance
+- Reports to board or audit committee
+- Authority to conduct independent investigations
+- Access to customer records and accounts
+
+Policies and Procedures:
+- Written policies on KYC, CIP, CTR, SAR filing
+- Update procedures for regulatory changes
+- Confidentiality procedures
+- Document retention protocols
+
+Staff Training:
+- Initial training for all personnel (minimum 1 hour)
+- Annual refresher training
+- Role-specific training for customer-facing staff
+- Documentation of training completion
+
+Independent Testing:
+- Annual testing by external auditors
+- Assessment of program effectiveness
+- Testing of monitoring systems
+- Documentation of findings and remediation
+
+Chapter 5.2: Audit and Reporting
+Financial institutions must maintain records and report to regulators:
+
+Record Retention:
+- Customer identification records: 5 years minimum
+- Transaction records: 5 years minimum
+- CIP and SAR documentation: 5 years minimum
+- Other compliance records: 5 years minimum
+
+Regulatory Reporting:
+- SAR filings: Within 30 days of detection
+- CTR filings: Within 15 days of transaction
+- Regulatory examination responses: As requested
+- AML/CTF program certifications: As required
+
+Chapter 5.3: Sanctions Compliance
+OFAC regulations require specific compliance procedures:
+
+SDN List Screening:
+- Screen all new customers before account opening
+- Screen all transactions against SDN list
+- Maintain list of screened entities
+- Re-screen customers periodically (minimum annually)
+
+Hit Resolution:
+- Freeze account pending verification
+- Notify OFAC if positive match confirmed
+- Maintain records of hit and resolution
+- Document false positive resolutions
+
+OFAC Reporting:
+- Report confirmed matches to OFAC immediately
+- Maintain records of all OFAC reportings
+- Document all enforcement action taken
+- Cooperate with OFAC investigations
+
+Document Version: 3.0
+Last Updated: 2026-06-23
+Total Length: ~7500 words (~9375 tokens at 1.25 tokens/word)
+Recommended Chunks: ~18 chunks at 512 tokens each

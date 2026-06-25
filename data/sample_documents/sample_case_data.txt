@@ -1,0 +1,31 @@
+
+    AML Investigation Case Reference
+    =================================
+    
+    Alert Type: Unusual Transaction Pattern
+    
+    Customer: John Smith, Account #12345
+    Transaction Details:
+    - 5 transfers of $9,900 each within 48 hours to different accounts
+    - Pattern suggests structuring to avoid $10,000 CTR threshold
+    - Destination: High-risk jurisdiction (Country X)
+    - Customer provided conflicting explanations
+    - Previous clean history
+    
+    Risk Factors:
+    1. Structuring Pattern: Multiple deposits just below threshold
+    2. Geographic Risk: Destination is OFAC-sanctioned jurisdiction
+    3. Customer Verification: Business purpose unclear
+    4. Transaction Velocity: Unusual for this customer profile
+    
+    Supporting Evidence:
+    - Bank statements showing 10 similar patterns in last month
+    - Customer KYC profile shows legitimate business
+    - Beneficiary information incomplete
+    - Previous transaction history: Normal business patterns
+    
+    Regulatory Citations:
+    - 31 U.S.C. § 5324 (Structuring to evade reporting)
+    - 31 CFR § 1020.210 (Transaction monitoring)
+    - FinCEN Guidance on Structuring (May 2014)
+    

@@ -1,0 +1,79 @@
+KYC (Know Your Customer) Policy - Comprehensive Guide
+======================================================
+
+1. INTRODUCTION
+This document outlines the Know Your Customer (KYC) requirements for all financial institutions.
+KYC is a fundamental part of anti-money laundering (AML) and counter-terrorism financing (CTF) compliance.
+
+2. CUSTOMER IDENTIFICATION PROGRAM (CIP)
+All customers must be identified and verified before account opening.
+Required information:
+- Full legal name
+- Date of birth
+- Current address
+- Identification document (passport, driver's license, national ID)
+- Taxpayer Identification Number (TIN) or equivalent
+
+3. BENEFICIAL OWNERSHIP IDENTIFICATION
+For corporate customers, identify all beneficial owners (>25% ownership).
+Maintain updated records of beneficial ownership structure.
+File Beneficial Ownership Reports (BO Reports) as required by regulations.
+
+4. SANCTIONS SCREENING
+Conduct OFAC sanctions screening before account opening.
+Screen customer names against:
+- OFAC SDN List (Specially Designated Nationals)
+- INTERPOL watchlists
+- EU sanctions lists
+- UN Security Council lists
+
+Re-screen customers periodically (annually minimum).
+
+5. ENHANCED DUE DILIGENCE (EDD)
+Customers classified as high-risk require enhanced due diligence:
+- Politically Exposed Persons (PEPs)
+- Customers from high-risk jurisdictions
+- Cash-intensive businesses
+- Cryptocurrency-related entities
+- Businesses with unclear ownership structure
+
+6. TRANSACTION MONITORING
+Monitor all transactions for suspicious activity:
+- Transactions >$10,000 (report CTR)
+- Structuring attempts
+- Unusual geographic or counterparty patterns
+- Round-dollar amounts with no business purpose
+- Rapid movement of funds
+
+7. REGULATORY FILING REQUIREMENTS
+File Suspicious Activity Reports (SAR) within 30 days of detecting suspicious activity.
+SAR required indicators:
+- Transaction involves proceeds of illegal activity
+- Transaction designed to evade reporting requirements
+- Transaction involves a PEP or connected entity
+- Structuring or smurfing patterns
+- Placement activity indicating money laundering
+
+8. RECORD KEEPING
+Maintain KYC records for minimum 6 years after account closure.
+Maintain transaction records for minimum 5 years.
+Ensure records are retrievable within 24 hours of regulatory request.
+
+9. COMPLIANCE CONTROLS
+- Regular internal audits (at least annually)
+- Staff training on KYC/AML requirements (at least annually)
+- Independent testing of AML program
+- Designated Compliance Officer
+- Board oversight of AML program
+
+10. PENALTIES FOR NON-COMPLIANCE
+Violations of KYC requirements can result in:
+- Civil penalties: up to $25,000 per violation
+- Criminal penalties: up to 10 years imprisonment
+- Reputational damage
+- Operating restrictions
+- License suspension or revocation
+
+Document Version: 2.0
+Last Updated: 2026-06-23
+Effective Date: 2026-01-01

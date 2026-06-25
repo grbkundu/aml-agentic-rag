@@ -1,0 +1,32 @@
+
+    KYC (Know Your Customer) Policy
+    ================================
+    
+    All financial institutions must verify customer identity before opening accounts.
+    
+    Requirements:
+    1. Collect government-issued ID
+    2. Verify address of residence
+    3. Beneficial ownership disclosure for corporate customers
+    4. Sanctions screening against OFAC lists
+    5. Enhanced due diligence for high-risk customers
+    
+    Non-compliance may result in fines up to $10,000,000 or criminal penalties.
+    
+    Transaction Monitoring Rules
+    =============================
+    
+    - Transactions over $10,000 require CTR (Currency Transaction Report) filing
+    - Structuring (breaking up large transactions) is illegal
+    - Unusual patterns require enhanced review
+    - Cross-border transfers to high-risk countries flagged automatically
+    
+    Suspicious Activity Reporting (SAR)
+    ===================================
+    
+    File SARs within 30 days of detecting suspicious activity:
+    - Fraud indicators
+    - Money laundering patterns
+    - Sanctions violations
+    - Terrorist financing indicators
+    
