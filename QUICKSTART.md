@@ -1,17 +1,6 @@
 # QUICKSTART - AML Agentic RAG
 
-**Status**: Phase 2 Complete ✓ (Ingestion → Retrieval → Agents → Workflow → Reporting)
-
 Get the full pipeline running in 10 minutes.
-
-## Project Completion Status
-
-✓ **Phase 2A**: Ingestion Layer (PDF/DOCX/TXT parsing, chunking)  
-✓ **Phase 2B**: Retrieval Layer (Hybrid semantic + lexical search)  
-✓ **Phase 2C**: Specialist Agents (Risk, Policy, Retrieval, Summary)  
-✓ **Phase 2D**: Workflow Orchestration (LangGraph with 2 HITL gates)  
-✓ **Phase 2E**: Output & Audit (Reports, audit trails, lineage)  
-✓ **Phase 2F**: End-to-End Testing (Full pipeline test suite passing)
 
 ## Step 1: Install Dependencies (2 minutes)
 
@@ -67,13 +56,20 @@ Starts:
 
 Wait ~10 seconds for startup.
 
-### Option B: Local PostgreSQL 16+
-If you have PostgreSQL running:
+### Option B: Local PostgreSQL 16+ (without Docker)
+If you already have PostgreSQL 16+ running locally:
 ```powershell
-# Verify pgvector extension installed:
-# psql -U postgres -c "CREATE EXTENSION IF NOT EXISTS pgvector; CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+# Create database and user
+psql -U postgres -c "CREATE DATABASE aml_rag_db;"
+psql -U postgres -c "CREATE USER aml_user WITH PASSWORD 'aml_password';"
+psql -U postgres -c "GRANT ALL PRIVILEGES ON DATABASE aml_rag_db TO aml_user;"
 
-# Update DATABASE_URL in .env
+# Enable required extensions
+psql -U postgres -d aml_rag_db -c "CREATE EXTENSION IF NOT EXISTS vector;"
+psql -U postgres -d aml_rag_db -c "CREATE EXTENSION IF NOT EXISTS pg_trgm;"
+
+# Update DATABASE_URL in .env to match your local setup
+# DATABASE_URL=postgresql://aml_user:aml_password@localhost:5432/aml_rag_db
 ```
 
 ---
@@ -131,9 +127,9 @@ Tests:
 Your system includes:
 
 ✓ **Ingestion**: PDF/DOCX/TXT parsing with chunking  
-✓ **Embedding**: Sentence-transformers (1536-dim vectors)  
-✓ **Retrieval**: Hybrid search (pgvector + FTS)  
-✓ **Agents**: 4 parallel specialists (Risk, Policy, Summary, Retrieval)  
+✓ **Embedding**: sentence-transformers/all-MiniLM-L6-v2 (384-dim vectors)  
+✓ **Retrieval**: Hybrid search (pgvector + PostgreSQL FTS)  
+✓ **Agents**: 4 sequential specialists (Retrieval → Risk → Policy → Summary)  
 ✓ **Workflow**: LangGraph with 2 HITL approval gates  
 ✓ **Output**: Markdown/JSON reports + full audit trails  
 ✓ **Database**: 10 audit-ready tables with lineage  
@@ -149,7 +145,11 @@ Your system includes:
 **Option B: Run a Case Investigation**
 ```powershell
 # (After ingesting documents)
-.venv\Scripts\python.exe main.py --run-case --case-id "CASE-2024-001"
+# Option 1: via main entrypoint
+.venv\Scripts\python.exe main.py --run-case --case-id "CASE-2026-001"
+
+# Option 2: interactive HITL demo runner
+.venv\Scripts\python.exe scripts\run_investigation.py --case-id CASE-2026-001
 ```
 
 **Option C: Extend the System**
@@ -177,7 +177,16 @@ Your system includes:
 .venv\Scripts\python.exe main.py --ingest data/documents
 
 # Investigation
-.venv\Scripts\python.exe main.py --run-case --case-id CASE-2024-001
+.venv\Scripts\python.exe main.py --run-case --case-id CASE-2026-001
+
+# Interactive HITL demo
+.venv\Scripts\python.exe scripts\run_investigation.py --case-id CASE-2026-001
+
+# Retrieval diagnostics (hybrid: embedding + lexical)
+.venv\Scripts\python.exe scripts\test_retrieval.py "money laundering risk" 5
+
+# Retrieval diagnostics (lexical only, no embedding/torch needed)
+.venv\Scripts\python.exe scripts\test_retrieval_simple.py "money laundering" 5
 
 # View Database (pgAdmin)
 # http://localhost:5050 (admin / admin)
@@ -208,7 +217,7 @@ docker-compose down           # Stop all containers
 
 ### Missing API key
 - Edit `.env` and add your LLM provider API key (groq/anthropic/openai)
-- `.env` is ignored by git — safe to commit credentials
+- `.env` is ignored by git (listed in `.gitignore`) — your credentials will **not** be committed
 
 ### pgvector/pg_trgm extension missing
 ```sql
@@ -227,7 +236,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
 ## Documentation
 
-- **Full Architecture**: [README.md](README.md)
+- **Full Architecture**: [docs/aml_agentic_rag_architecture.md](docs/aml_agentic_rag_architecture.md)
 - **Database Schema**: [db_schema/001_initial_schema.sql](db_schema/001_initial_schema.sql)
 - **Configuration Options**: [.env.example](.env.example)
 - **Code Structure**:
@@ -248,7 +257,7 @@ Documents (PDF/DOCX/TXT)
     ↓
 [Document Processor] → Chunks (512 tokens, 50 overlap)
     ↓
-[Embedding Service] → pgvector (1536-dim Sentence-BERT)
+[Embedding Service] → pgvector (384-dim all-MiniLM-L6-v2)
     ↓
 [Hybrid Search]
 ├─ Semantic: pgvector IVFFlat index + cosine distance
@@ -256,10 +265,10 @@ Documents (PDF/DOCX/TXT)
     ↓
 [Rank Fusion] → RRF + score normalization
     ↓
-[Parallel Agents] (LangGraph)
+[Sequential Agents] (LangGraph)
 ├─ Retrieval Agent: Fetches documents
 ├─ Risk Agent: Analyzes AML risk patterns
-├─ Policy Agent: Checks regulatory compliance  
+├─ Policy Agent: Checks regulatory compliance
 └─ Summary Agent: Generates recommendations
     ↓
 [HITL Gate 1] → Analyst review

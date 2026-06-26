@@ -62,12 +62,20 @@ def _fmt_dict(d: dict, indent: int = 2) -> str:
 
 # ── Prompt helpers ─────────────────────────────────────────────────────────────
 
+RETRIEVAL_ATTEMPT_LIMIT = 5  # must match graph.py RETRIEVAL_ATTEMPT_LIMIT
+
+
 def _collect_gate_1_decision(ctx: dict) -> dict:
     """Interactive prompt for Gate 1 (analyst evidence review)."""
     print(_hdr("HITL GATE 1 — Analyst Evidence Review", YELLOW))
     print(f"  Case ID   : {ctx.get('case_id')}")
     print(f"  Risk Level: {ctx.get('risk_level')}  (score: {ctx.get('risk_score', 0):.2f})")
-    print(f"  Documents retrieved: {ctx.get('total_retrieved', 0)}\n")
+    print(f"  Documents retrieved: {ctx.get('total_retrieved', 0)}")
+
+    attempt = ctx.get("retrieval_attempt_count", 1)
+    remaining = RETRIEVAL_ATTEMPT_LIMIT - attempt
+    print(f"  Retrieval attempt: {attempt}/{RETRIEVAL_ATTEMPT_LIMIT}  "
+          f"({'last attempt — needs_changes will auto-escalate' if remaining == 0 else f'{remaining} re-retrieval(s) remaining'})\n")
 
     previews = ctx.get("retrieved_evidence_preview", [])
     if previews:
@@ -81,9 +89,11 @@ def _collect_gate_1_decision(ctx: dict) -> dict:
 
     print(f"\n{BOLD}Decision options:{RESET}")
     print("  approve       — evidence is sufficient, proceed to risk summary")
-    print("  needs_changes — re-retrieve with an additional search query")
+    print("  needs_changes — re-retrieve with a refined search query (prompted next)")
     print("  reject        — close investigation, insufficient evidence")
     print("  escalate      — flag for senior review")
+    if remaining == 0:
+        print(f"\n  {RED}{BOLD}NOTE: Attempt limit reached. 'needs_changes' will auto-escalate.{RESET}")
 
     while True:
         decision = input(f"\n{YELLOW}{BOLD}Gate 1 decision [{'/'.join(['approve','needs_changes','reject','escalate'])}]: {RESET}").strip().lower()
@@ -92,7 +102,7 @@ def _collect_gate_1_decision(ctx: dict) -> dict:
         print(f"  {RED}Invalid choice. Try again.{RESET}")
 
     reviewer_id = input(f"  Your reviewer ID (e.g. analyst_01): ").strip() or "analyst_01"
-    rationale   = input(f"  Rationale: ").strip() or "Reviewed evidence."
+    rationale   = input(f"  Rationale (e.g. 'evidence not sufficient — missing offshore txn context'): ").strip() or "Reviewed evidence."
 
     result = {
         "decision": decision,
@@ -102,9 +112,15 @@ def _collect_gate_1_decision(ctx: dict) -> dict:
     }
 
     if decision == "needs_changes":
-        extra = input("  Additional search query to broaden/narrow retrieval: ").strip()
+        print(f"\n  {BOLD}Step 2 of 2 — Refine the retrieval query:{RESET}")
+        print("  The system will re-run search using your original case context PLUS this extra query.")
+        print("  Example: 'offshore transactions PEP match structuring pattern'")
+        print("  (Press Enter to re-run with original query unchanged)")
+        extra = input("  Additional search query: ").strip()
         if extra:
             result["additional_query"] = extra
+        else:
+            print(f"  {YELLOW}No extra query provided — re-running with original case context only.{RESET}")
 
     return result
 

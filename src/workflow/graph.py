@@ -26,6 +26,8 @@ from src.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
+RETRIEVAL_ATTEMPT_LIMIT = 5  # max times retrieve_documents can run per case before auto-escalating
+
 
 class AMLWorkflow:
     """
@@ -351,6 +353,11 @@ class AMLWorkflow:
         """Retrieve relevant documents using retrieval agent."""
         logger.info("Retrieving documents...")
 
+        # Track how many times retrieval has run for this case
+        attempt = state.get("retrieval_attempt_count", 0) + 1
+        state["retrieval_attempt_count"] = attempt
+        logger.info(f"[retrieval] attempt {attempt}/{RETRIEVAL_ATTEMPT_LIMIT}")
+
         # Use re-retrieval query if analyst requested changes at Gate 1
         base_query = str(state.get("case_data", {}))[:500]
         additional_query = state.get("gate_1_additional_query")
@@ -567,6 +574,18 @@ class AMLWorkflow:
     def _check_gate_1_decision(self, state: Dict[str, Any]) -> str:
         """Route after Gate 1: approve → summary, needs_changes → re-retrieve, reject/escalate → error."""
         decision = state.get("gate_1_decision", "reject")
+        # Enforce retrieval attempt cap: auto-escalate if limit exceeded
+        if decision == "needs_changes" and state.get("retrieval_attempt_count", 0) >= RETRIEVAL_ATTEMPT_LIMIT:
+            logger.warning(
+                f"[HITL] Gate 1 retrieval attempt limit ({RETRIEVAL_ATTEMPT_LIMIT}) reached — "
+                "forcing escalate instead of re-retrieval"
+            )
+            state["gate_1_decision"] = "escalate"
+            state["gate_1_rationale"] = (
+                state.get("gate_1_rationale", "") +
+                f" [auto-escalated: retrieval attempt limit {RETRIEVAL_ATTEMPT_LIMIT} reached]"
+            )
+            return "escalate"
         logger.info(f"[HITL] Gate 1 routing: {decision}")
         return decision if decision in ("approve", "needs_changes", "reject", "escalate") else "reject"
 

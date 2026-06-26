@@ -44,6 +44,7 @@ class WorkflowState(TypedDict, total=False):
     gate_1_edits: Dict[str, Any]
     gate_1_timestamp: Optional[datetime]
     gate_1_additional_query: Optional[str]
+    retrieval_attempt_count: int  # incremented each time retrieve_documents runs; capped at RETRIEVAL_ATTEMPT_LIMIT
 
     # HITL Gate 2 - compliance sign-off
     gate_2_decision: Optional[str]
@@ -93,6 +94,7 @@ def make_initial_state(case_id: str, case_data: Dict[str, Any], trace_id: str) -
         gate_1_edits={},
         gate_1_timestamp=None,
         gate_1_additional_query=None,
+        retrieval_attempt_count=0,
         gate_2_decision=None,
         gate_2_reviewer_id=None,
         gate_2_rationale="",

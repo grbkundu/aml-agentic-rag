@@ -554,7 +554,27 @@ Re-run same PDF: step 3 finds duplicate → SKIP, 0 rows inserted
 
 ---
 
-### Flow B: Retrieval Only (`scripts/test_retrieval.py` or `scripts/test_retrieval_simple.py`)
+### Flow B: Retrieval Only
+
+Two diagnostic scripts are provided. Use the table below to pick the right one:
+
+| | `scripts/test_retrieval.py` | `scripts/test_retrieval_simple.py` |
+|---|---|---|
+| **Search type** | Hybrid (semantic + lexical combined) | Lexical only (PostgreSQL FTS) |
+| **Requires ML model** | Yes — loads `all-MiniLM-L6-v2` (~500 MB, ~5-10 sec startup) | No — pure SQL, starts in ~1 sec |
+| **Result scores** | `semantic_score` + `lexical_score` + `combined_score` | `ts_rank` only |
+| **When to use** | Validate production retrieval quality and embedding pipeline | Quick sanity check — confirm DB and FTS are working without ML stack |
+
+**Command:**
+```powershell
+# Hybrid retrieval (production-accurate)
+.venv\Scripts\python.exe scripts\test_retrieval.py "money laundering risk" 5
+
+# Lexical-only retrieval (fast, no embeddings needed)
+.venv\Scripts\python.exe scripts\test_retrieval_simple.py "money laundering" 5
+```
+
+#### Flow B1: Hybrid Retrieval (`scripts/test_retrieval.py`)
 
 ```
 Step                          DB Operation          Table               Row Detail
@@ -574,10 +594,31 @@ Step                          DB Operation          Table               Row Deta
 
 5. Rank fusion + merge        (none)                —                   RRF scoring in Python memory
 
-6. Return ranked results      (none)                —                   Printed to terminal
+6. Return ranked results      (none)                —                   Printed to terminal with
+                                                                        semantic_score, lexical_score,
+                                                                        combined_score per chunk
 
 ─────────────────────────────────────────────────────────────────────────────────────
 RESULT: 0 rows written. Retrieval is entirely read-only.
+Tables touched: documents (SELECT), document_chunks (SELECT)
+```
+
+#### Flow B2: Lexical-Only Retrieval (`scripts/test_retrieval_simple.py`)
+
+```
+Step                          DB Operation          Table               Row Detail
+─────────────────────────────────────────────────────────────────────────────────────
+1. Check documents exist      SELECT                documents           All rows — confirm corpus loaded
+
+2. Lexical search             SELECT                document_chunks     WHERE tsvector @@ plainto_tsquery
+   (PostgreSQL FTS only)      (read-only)                               ORDER BY ts_rank DESC
+                                                                        Returns: chunk_text, ts_rank
+
+3. Return ranked results      (none)                —                   Printed to terminal with
+                                                                        ts_rank score per chunk
+
+─────────────────────────────────────────────────────────────────────────────────────
+RESULT: 0 rows written. No embedding model loaded.
 Tables touched: documents (SELECT), document_chunks (SELECT)
 ```
 
