@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     
     # LLM Provider
     llm_provider: Literal["groq", "anthropic", "openai"] = "groq"
+    llm_model: str = "llama-3.3-70b-versatile"
     groq_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
     openai_api_key: Optional[str] = None

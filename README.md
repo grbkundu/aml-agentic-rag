@@ -8,7 +8,7 @@ A production-ready Python implementation of an Agentic RAG system for AML (Anti-
 - Python 3.11+
 - Docker and Docker Compose
 - PostgreSQL 16+ (or use Docker)
-- API keys for LLM provider (Groq, Anthropic, or OpenAI)
+- Groq API key (free at https://console.groq.com/keys) — or Anthropic/OpenAI if you prefer a stronger model
 
 ### Setup
 
@@ -31,7 +31,7 @@ A production-ready Python implementation of an Agentic RAG system for AML (Anti-
 4. **Configure environment:**
    ```bash
    cp .env.example .env
-   # Edit .env and add your API keys and database details
+   # Edit .env — set GROQ_API_KEY (or another provider's key) and database URL
    ```
 
 5. **Start PostgreSQL (choose one option):**
@@ -165,9 +165,13 @@ See `.env.example` for all available settings:
 # Database
 DATABASE_URL=postgresql://aml_user:aml_password@localhost:5432/aml_rag_db
 
-# LLM Provider (choose one)
+# LLM Provider — default: Groq free-tier (fast, no cost for MVP)
+# To switch provider: change LLM_PROVIDER and LLM_MODEL, no code changes needed
 LLM_PROVIDER=groq
+LLM_MODEL=llama-3.3-70b-versatile
 GROQ_API_KEY=your_key_here
+# ANTHROPIC_API_KEY=your_key_here  # set if switching to llm_provider=anthropic
+# OPENAI_API_KEY=your_key_here     # set if switching to llm_provider=openai
 
 # Retrieval
 RETRIEVAL_TOP_K=5

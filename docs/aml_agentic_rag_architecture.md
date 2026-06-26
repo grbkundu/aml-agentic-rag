@@ -156,14 +156,14 @@ The following use cases are identified for future implementation but are **out o
 | Layer | Component | Technology | Notes |
 |---|---|---|---|
 | Runtime | Python interpreter | Python 3.12 | All pipeline code |
-| Orchestration | Agentic workflow engine | LangGraph 0.2.x | interrupt() for real HITL pause/resume; MemorySaver checkpointer for state persistence |
-| LLM Abstraction | Model interface | LangChain 0.3.x | Provider-agnostic; supports Groq, Anthropic, or OpenAI if enabled |
-| LLM Provider | Runtime mode | Optional / provider-configurable | Current demo runner uses no live LLM; config supports Groq, Anthropic, or OpenAI |
-| Vector Database | Unified retrieval store | PostgreSQL 15+ with pgvector 0.7 | VECTOR(384) column; cosine distance operator (<=>); IVFFlat index |
+| Orchestration | Agentic workflow engine | LangGraph 0.0.49 | interrupt() for real HITL pause/resume; MemorySaver checkpointer for state persistence |
+| LLM Abstraction | Model interface | LangChain 0.1.x | Provider-agnostic agent interface; supports Groq, Anthropic, or OpenAI |
+| LLM Provider | MVP runtime mode | Groq (free-tier first), provider-configurable | `scripts/run_investigation.py` loads `.env` and uses live LLM calls; switch provider/model via config |
+| Vector Database | Unified retrieval store | PostgreSQL 15+ with pgvector | VECTOR(384) column; cosine distance operator (<=>); IVFFlat index |
 | Relational DB Driver | ORM + connection | SQLAlchemy 2.0 + psycopg2-binary | Async-ready; echo=False in production |
 | Embedding Model | Sentence encoder | sentence-transformers/all-MiniLM-L6-v2 | 384-dimensional dense vectors; runs locally on CPU; ~23ms per batch |
-| Embedding Framework | Model loading | sentence-transformers 5.x | HuggingFace model hub; cached after first load |
-| PDF Extraction | Document parsing | pypdf 6.x | Streaming page iteration; avoids OOM on large PDFs |
+| Embedding Framework | Model loading | sentence-transformers 2.2.x | HuggingFace model hub; cached after first load |
+| PDF Extraction | Document parsing | pypdf 4.x | Streaming page iteration; avoids OOM on large PDFs |
 | Text Chunking | Chunk splitting | LangChain RecursiveCharacterTextSplitter | 512-token chunks; 50-token overlap |
 | Deduplication | Content hashing | hashlib SHA-256 | Per-document hash stored in documents.document_hash UNIQUE |
 | Configuration | Settings management | Pydantic BaseSettings v2 | Loaded from .env; typed config for DB URL, weights, top_k |
@@ -172,10 +172,11 @@ The following use cases are identified for future implementation but are **out o
 
 ### Runtime Modes
 
-1. **Without live LLM**: the current `scripts/run_investigation.py` demo uses `llm=None`, so LangGraph still orchestrates retrieval, risk analysis, policy validation, HITL interrupts, and persistence without calling an API.
-2. **With live LLM**: the same workflow can call a provider-backed model for retrieval reasoning, risk drafting, policy validation, and summary generation once an API key and provider are configured.
-3. **Why LangGraph still matters without LLM**: it provides the control plane — node sequencing, conditional branches, `interrupt()` pause/resume, thread-isolated state, and checkpointing — even when the actual reasoning step is stubbed or deterministic.
-4. **Why LangGraph matters with LLM**: it turns the LLM into a controlled workflow step instead of an unconstrained chat session, so evidence, approvals, retries, and audit events remain explicit and traceable.
+1. **MVP default (live LLM)**: `scripts/run_investigation.py` reads `.env`, initialises a provider-backed LLM, and executes live calls for risk analysis, policy validation, and case summary.
+2. **Cost-optimized mode**: MVP starts with Groq free-tier models for faster validation and low pilot cost.
+3. **Stronger model switch**: model/provider can be upgraded by changing `llm_provider` and `llm_model` (for example to stronger Groq/Anthropic/OpenAI models) without changing workflow topology.
+4. **Resilient fallback**: if an LLM call fails, nodes use deterministic fallback logic and keep the workflow auditable instead of crashing mid-investigation.
+5. **Why LangGraph still matters**: it enforces node sequencing, conditional branches, `interrupt()` pause/resume, thread-isolated state, and checkpointing so LLM steps remain governed and traceable.
 
 ### Key Configuration Parameters (src/core/config.py)
 
@@ -186,6 +187,8 @@ The following use cases are identified for future implementation but are **out o
 | `retrieval_lexical_weight` | 0.4 | PostgreSQL FTS ts_rank contribution |
 | `retrieval_confidence_threshold` | 0.5 | Minimum combined score to include a result |
 | `embedding_model` | all-MiniLM-L6-v2 | Model name for embedding generation |
+| `llm_provider` | groq | Active provider (`groq`/`anthropic`/`openai`) |
+| `llm_model` | llama-3.3-70b-versatile | Active model name; can be upgraded to stronger models without code changes |
 | `chunk_size` | 512 | Tokens per chunk at ingestion |
 | `chunk_overlap` | 50 | Overlapping tokens between adjacent chunks |
 
@@ -287,7 +290,7 @@ Documents (PDF/DOCX/TXT)
   ↓
 [Document Processor] → Chunks (512 tokens, 50 overlap)
   ↓
-[Embedding Service] → pgvector (1536-dim Sentence-BERT)
+[Embedding Service] → pgvector (384-dim all-MiniLM-L6-v2)
   ↓
 [Hybrid Search]
 ├─ Semantic: pgvector IVFFlat index + cosine distance
@@ -295,7 +298,7 @@ Documents (PDF/DOCX/TXT)
   ↓
 [Rank Fusion] → RRF + score normalization
   ↓
-[Parallel Agents] (LangGraph)
+[Sequential Agents] (LangGraph)
 ├─ Retrieval Agent: Fetches documents
 ├─ Risk Agent: Analyzes AML risk patterns
 ├─ Policy Agent: Checks regulatory compliance
@@ -317,34 +320,46 @@ Documents (PDF/DOCX/TXT)
 
 ```mermaid
 flowchart TD
-   A[Analyst or API Case Input] --> B[initialize\nSet case_id + trace_id]
-   B --> C[retrieve_documents\nHybrid search: semantic + lexical]
-   C --> E[(PostgreSQL\nSELECT document_chunks)]
-   E --> C
-   C --> D[risk_analysis\nScore risk signals]
-   D --> F[policy_validation\nCheck compliance]
-   F --> G[aggregate_risk\nCompute risk level]
+  A["Analyst or API case input"]
+  B["initialize<br/>set case_id"]
+  C["retrieve_documents<br/>hybrid search semantic + lexical"]
+  D["risk_analysis<br/>score risk signals"]
+  F["policy_validation<br/>check compliance"]
+  G["aggregate_risk<br/>compute risk level"]
+  H{"HITL Gate 1<br/>analyst evidence review<br/>LangGraph interrupt"}
+  I["case_summary<br/>draft recommendation"]
+  J{"HITL Gate 2<br/>compliance sign-off<br/>LangGraph interrupt"}
+  K["finalize<br/>mark case complete"]
+  ERR["error_handler"]
+  DB[("PostgreSQL<br/>SELECT document_chunks")]
+  AUD[("reviewer_decisions and audit_trail written")]
+  END1(["END"])
+  M(["Investigation complete"])
 
-   G --> H{HITL Gate 1\nAnalyst evidence review\nLangGraph interrupt}
-   H -->|approve| I[case_summary\nDraft recommendation]
-   H -->|needs_changes| C
-   H -->|reject| ERR[error_handler]
-   H -->|escalate| ERR
-   ERR --> END1([END])
+  A --> B --> C
+  C --> DB --> C
+  C --> D --> F --> G --> H
 
-   I --> J{HITL Gate 2\nCompliance sign-off\nLangGraph interrupt}
-   J -->|approve| K[finalize\nMark case complete]
-   J -->|needs_changes| I
-   J -->|reject| ERR
+  H -->|approve| I
+  H -->|needs_changes max_5| C
+  H -->|limit_reached| ERR
+  H -->|reject| ERR
+  H -->|escalate| ERR
 
-   K --> L[(reviewer_decisions\naudit_trail written)]
-   K --> M([Investigation Complete])
+  I --> J
+  J -->|approve| K
+  J -->|needs_changes| I
+  J -->|reject| ERR
+
+  ERR --> END1
+  K --> AUD
+  K --> M
 ```
 
 **How to present this diagram**:
 1. **Sequential pipeline before Gate 1**: retrieval, risk analysis, policy validation, and risk aggregation all complete before the first human sees anything — giving the analyst a fully-assembled evidence package.
 2. **Real HITL pause**: `interrupt()` serialises graph state to `MemorySaver`. The process literally suspends. Resumption requires `Command(resume=decision_dict)` with reviewer credentials.
-3. **Closed-loop correction**: Gate 1 `needs_changes` loops back to `retrieve_documents` with an analyst-supplied query refinement. Gate 2 `needs_changes` loops back to `case_summary` with reviewer feedback.
+3. **Closed-loop correction with guardrail**: Gate 1 `needs_changes` loops back to `retrieve_documents` with an analyst-supplied query refinement, capped at 5 retrieval attempts before auto-escalation. Gate 2 `needs_changes` loops back to `case_summary` with reviewer feedback.
 4. **Audit on every gate decision**: `reviewer_decisions` and `audit_trail` rows are inserted in PostgreSQL at each gate regardless of outcome.
 5. **Thread-isolated state**: each `case_id` is a separate `thread_id` in the checkpointer — concurrent cases never share state.
 
@@ -410,7 +425,7 @@ The 8-week pilot timeline is designed to validate the **core investigation workf
 |-------|---------|--------------|--------|-----------|
 | **Foundation** | 1-2 | PostgreSQL schema + Docker Compose setup; document ingestion pipeline (PDF → chunks → embeddings); initial embedding model validation | 30% | Establish data layer first. Embedding generation is compute-intensive; validate performance early. Must be complete before retrieval testing. |
 | **Retrieval & Search** | 2-3 | Hybrid search implementation (pgvector + FTS); retrieval scoring and rank fusion; quality benchmarks on labeled test set | 20% | Core value proposition. Retrieval quality gates everything downstream. Build benchmarks in week 2-3 to measure improvements. |
-| **Agents & Orchestration** | 3-4 | LangGraph workflow with 4 agents (retrieval, risk, policy, summary); state management; parallel agent execution | 20% | Orchestration is mechanical once retrieval works. No external integrations yet (keep simple for pilot). |
+| **Agents & Orchestration** | 3-4 | LangGraph workflow with 4 agents (retrieval, risk, policy, summary); state management; sequential execution with governed checkpoints | 20% | Orchestration is mechanical once retrieval works. No external integrations yet (keep simple for pilot). |
 | **HITL Gates & Persistence** | 4-5 | Gate 1 & Gate 2 implementation (interrupt/resume); reviewer_decisions + audit_trail persistence; case lifecycle management | 15% | HITL is the governance requirement. MemorySaver + PostgreSQL checkpointing proven low-risk. |
 | **Integration & Testing** | 5-6 | Connect real pilot data (transactions, policies, case history); end-to-end case walkthrough; HITL simulation with pilot analysts | 10% | Pilot data integration will reveal schema gaps. Analyst feedback loop critical. |
 | **Buffer & Refinement** | 6-8 | Performance tuning (embedding batching, query optimization); retrieval quality iteration (re-ranking, parameter tuning); documentation + runbook for handoff | 5% | Final 2-3 weeks absorb delays, analyst feedback loops, and final polish. Retrieval tuning often needs iteration. |
@@ -635,9 +650,11 @@ Step                          DB Operation          Table               Row Deta
 2. retrieve_documents         SELECT                document_chunks     Hybrid search (same as Flow B)
                               (read-only)                               Results stored in workflow state
 
-3. risk_analysis              (none)                —                   Scores computed in memory
+3. risk_analysis              API call              LLM provider        LLM-based risk analysis
+                              (with fallback)       (Groq/others)       Fallback logic if provider/model fails
 
-4. policy_validation          (none)                —                   Compliance check in memory
+4. policy_validation          API call              LLM provider        LLM-based compliance validation
+                              (with fallback)       (Groq/others)       Fallback logic if provider/model fails
 
 5. aggregate_risk             (none)                —                   Risk level computed in memory
 
@@ -653,7 +670,11 @@ Step                          DB Operation          Table               Row Deta
    needs_changes → back       SELECT                document_chunks     Re-retrieval with refined query
    to step 2
 
-7. case_summary               (none)                —                   Draft recommendation in memory
+  attempt > 5 with           INSERT                reviewer_decisions  Auto-escalate guardrail to prevent
+  needs_changes              INSERT                audit_trail         unbounded re-retrieval loops
+
+7. case_summary               API call              LLM provider        LLM-based case summary + recommendation
+                              (with fallback)       (Groq/others)       Fallback logic if provider/model fails
 
 8. ── HITL GATE 2 ──          (none yet)            —                   Graph PAUSES via interrupt()
    Graph suspends             checkpoint save       MemorySaver         State serialised to checkpointer
@@ -678,7 +699,8 @@ NOTE: Current pilot runtime status is:
 - `aml_cases`, `transactions`, `reviewer_decisions`, `audit_trail` = expected writes in normal completed runs.
 - `case_evidence_links` = now populated during retrieval in the current implementation.
 - `recommendations` = written on successful `finalize`; if empty, confirm the case reached finalization and that you are checking the same database used by the runner.
-- `agent_runs`, `retrieval_results` = intentionally documented as target-state persistence and may remain empty until that step is wired/enabled in your runtime path.
+- `agent_runs` = expected for LLM agent calls when provider/model is healthy; may be sparse if fallback path is used.
+- `retrieval_results` = still target-state persistence and may remain empty until explicit write path is enabled.
 - `policy_clauses` = future ingestion layer (Phase 2), so empty is expected in MVP.
 ```
 
@@ -951,7 +973,7 @@ Analyst          Hybrid Retrieval    Agents          HITL Gate    PostgreSQL
 - `document_id` (UUID FK → documents.id): **Which document this chunk belongs to**
 - `chunk_index` (INTEGER): Sequential position within document (0, 1, 2, ...)
 - `chunk_text` (TEXT): Actual text content (512-token chunks with 50-token overlap)
-- `embedding` (JSONB): Vector embedding (1536-dim from Sentence-BERT)
+- `embedding` (VECTOR/pgvector): Vector embedding (384-dim from all-MiniLM-L6-v2)
 - `embedded_at` (TIMESTAMP): When embedding was generated
 - `extra_metadata` (JSONB): Page number, section name, confidence score, etc.
 - `embedding_model` (VARCHAR): Model used for embedding (e.g., "all-MiniLM-L6-v2")

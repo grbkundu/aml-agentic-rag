@@ -20,25 +20,28 @@ Copy-Item .env.example .env
 ```
 
 ### Edit .env File
-Add your LLM API key. Choose ONE option:
+Add your LLM API key. MVP default is **Groq free-tier** (`llama-3.3-70b-versatile`). Change `LLM_MODEL` or `LLM_PROVIDER` to upgrade without any code changes.
 
-**Option A: Use Groq (Fastest, Recommended)**
+**Option A: Groq (MVP default — free tier, fast)**
 ```ini
-llm_provider=groq
-groq_api_key=your_groq_api_key_here
-# Get free API key: https://console.groq.com/keys
+LLM_PROVIDER=groq
+LLM_MODEL=llama-3.3-70b-versatile
+GROQ_API_KEY=your_groq_api_key_here
+# Free API key: https://console.groq.com/keys
 ```
 
-**Option B: Anthropic Claude**
+**Option B: Anthropic Claude (stronger model)**
 ```ini
-llm_provider=anthropic
-anthropic_api_key=your_anthropic_api_key_here
+LLM_PROVIDER=anthropic
+LLM_MODEL=claude-3-5-sonnet-20241022
+ANTHROPIC_API_KEY=your_anthropic_api_key_here
 ```
 
 **Option C: OpenAI**
 ```ini
-llm_provider=openai
-openai_api_key=your_openai_api_key_here
+LLM_PROVIDER=openai
+LLM_MODEL=gpt-4o
+OPENAI_API_KEY=your_openai_api_key_here
 ```
 
 ---
@@ -216,7 +219,8 @@ docker-compose down           # Stop all containers
 ```
 
 ### Missing API key
-- Edit `.env` and add your LLM provider API key (groq/anthropic/openai)
+- Edit `.env` and set your API key for the chosen provider (Groq/Anthropic/OpenAI)
+- Also set `LLM_MODEL` if switching from the default (`llama-3.3-70b-versatile`)
 - `.env` is ignored by git (listed in `.gitignore`) — your credentials will **not** be committed
 
 ### pgvector/pg_trgm extension missing

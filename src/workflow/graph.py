@@ -4,6 +4,7 @@ Defines the investigation workflow with parallel agent execution and HITL gates.
 """
 
 import logging
+import asyncio
 import uuid
 from datetime import datetime
 from typing import Dict, Any, Optional
@@ -174,6 +175,18 @@ class AMLWorkflow:
         workflow.set_entry_point("initialize")
 
         return workflow
+
+    def _run_agent_sync(self, agent: Any, input_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Run an async agent in sync graph nodes."""
+        try:
+            return asyncio.run(agent.run(input_data))
+        except RuntimeError:
+            # Fallback for environments with an active event loop.
+            loop = asyncio.new_event_loop()
+            try:
+                return loop.run_until_complete(agent.run(input_data))
+            finally:
+                loop.close()
 
     def start(
         self,
@@ -435,14 +448,26 @@ class AMLWorkflow:
         """Analyze risk using risk analysis agent."""
         logger.info("Analyzing risk...")
 
-        # Simplified risk analysis
-        risk_output = {
-            "risk_level": "MEDIUM",
-            "risk_score": 0.5,
-            "risk_signals": [],
-            "analysis": "Initial risk assessment",
-            "confidence": 0.7,
+        input_data = {
+            "case_id": state.get("case_id"),
+            "case_data": state.get("case_data", {}),
+            "retrieved_documents": state.get("retrieved_documents", []),
         }
+
+        risk_output = self._run_agent_sync(self.risk_agent, input_data)
+
+        # Fallback only when LLM call fails; avoids hardcoded outputs.
+        if not risk_output.get("success", False):
+            txn_risk = self.risk_agent.assess_transaction_risk(state.get("case_data", {}))
+            risk_score = float(txn_risk.get("risk_score", 0.5))
+            risk_output = {
+                "risk_level": "HIGH" if risk_score >= 0.7 else "MEDIUM" if risk_score >= 0.4 else "LOW",
+                "risk_score": risk_score,
+                "risk_signals": txn_risk.get("risk_signals", []),
+                "analysis": "Rule-based fallback risk assessment used due to LLM agent failure.",
+                "confidence": 0.4,
+                "success": True,
+            }
 
         state["risk_analysis"] = risk_output
         return state
@@ -451,14 +476,27 @@ class AMLWorkflow:
         """Validate policies using policy validation agent."""
         logger.info("Validating policies...")
 
-        # Simplified policy validation
-        policy_output = {
-            "compliant": True,
-            "violations": [],
-            "requirements_met": [],
-            "validation_report": "Policy validation passed",
-            "confidence": 0.8,
+        input_data = {
+            "case_id": state.get("case_id"),
+            "case_data": state.get("case_data", {}),
+            "retrieved_policies": state.get("retrieved_documents", []),
         }
+
+        policy_output = self._run_agent_sync(self.policy_agent, input_data)
+
+        # Fallback only when LLM call fails; use basic KYC rule checks.
+        if not policy_output.get("success", False):
+            kyc_result = self.policy_agent.validate_kyc(
+                state.get("case_data", {}).get("customer_profile", {})
+            )
+            policy_output = {
+                "compliant": kyc_result.get("compliant", True),
+                "violations": kyc_result.get("violations", []),
+                "requirements_met": kyc_result.get("requirements_met", []),
+                "validation_report": "Rule-based fallback policy validation used due to LLM agent failure.",
+                "confidence": 0.4,
+                "success": True,
+            }
 
         state["policy_validation"] = policy_output
         return state
@@ -543,6 +581,7 @@ class AMLWorkflow:
             "case_id": state.get("case_id"),
             "risk_level": state.get("aggregated_risk_level"),
             "risk_score": state.get("aggregated_risk_score"),
+            "retrieval_attempt_count": state.get("retrieval_attempt_count", 1),
             "retrieved_evidence_preview": preview,
             "total_retrieved": len(docs),
         })
@@ -593,14 +632,38 @@ class AMLWorkflow:
         """Generate case summary."""
         logger.info("Generating case summary...")
 
-        summary_output = {
-            "executive_summary": "Case summary for review",
-            "key_findings": [],
-            "recommendations": [],
-            "next_steps": [],
-            "priority": state.get("aggregated_risk_level", "MEDIUM"),
-            "confidence": 0.75,
+        input_data = {
+            "case_id": state.get("case_id"),
+            "case_data": state.get("case_data", {}),
+            "risk_analysis": state.get("risk_analysis", {}),
+            "policy_validation": state.get("policy_validation", {}),
+            "retrieved_documents": state.get("retrieved_documents", []),
         }
+
+        summary_output = self._run_agent_sync(self.summary_agent, input_data)
+
+        # If Gate 2 asks for changes, append reviewer feedback into next summary cycle context.
+        if state.get("gate_2_feedback"):
+            summary_output["reviewer_feedback"] = state["gate_2_feedback"]
+
+        # Fallback only when LLM call fails.
+        if not summary_output.get("success", False):
+            risk = state.get("risk_analysis", {})
+            policy = state.get("policy_validation", {})
+            text = self.summary_agent.synthesize_results(
+                risk_score=float(risk.get("risk_score", 0.5)),
+                policy_violations=len(policy.get("violations", [])),
+                compliance_status=bool(policy.get("compliant", True)),
+            )
+            summary_output = {
+                "executive_summary": text,
+                "key_findings": risk.get("risk_signals", []),
+                "recommendations": ["Escalate for manual compliance review" if not policy.get("compliant", True) else "Proceed with standard review"],
+                "next_steps": ["Reviewer sign-off at Gate 2"],
+                "priority": state.get("aggregated_risk_level", "MEDIUM"),
+                "confidence": 0.4,
+                "success": True,
+            }
 
         state["case_summary"] = summary_output
         return state

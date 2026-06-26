@@ -27,12 +27,15 @@ import argparse
 import logging
 import textwrap
 import json
+from typing import Any
 from pathlib import Path
 from datetime import datetime
+from dotenv import load_dotenv
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
+load_dotenv(PROJECT_ROOT / ".env")
 
 logging.basicConfig(
     level=logging.WARNING,        # suppress SQLAlchemy/httpx noise in demo
@@ -200,6 +203,72 @@ def _build_sample_case(case_id: str) -> dict:
     }
 
 
+def _build_llm(settings: Settings) -> Any:
+    """Create provider-backed LLM from Settings/.env."""
+    provider = settings.llm_provider.lower()
+
+    if provider == "groq":
+        if not settings.groq_api_key:
+            raise RuntimeError("GROQ_API_KEY not set. Update .env before running with llm_provider=groq")
+        try:
+            from langchain_groq import ChatGroq
+            return ChatGroq(
+                model_name=settings.llm_model,
+                temperature=0,
+                groq_api_key=settings.groq_api_key,
+            )
+        except Exception:
+            # Fallback adapter for environments where langchain_groq and
+            # langchain_core versions are incompatible.
+            from groq import Groq
+
+            class GroqCompatLLM:
+                def __init__(self, api_key: str, model_name: str):
+                    self.client = Groq(api_key=api_key)
+                    self.model_name = model_name
+
+                async def apredict(self, prompt: str) -> str:
+                    resp = self.client.chat.completions.create(
+                        model=self.model_name,
+                        temperature=0,
+                        messages=[{"role": "user", "content": prompt}],
+                    )
+                    content = resp.choices[0].message.content
+                    return content if isinstance(content, str) else str(content)
+
+            return GroqCompatLLM(
+                api_key=settings.groq_api_key,
+                model_name=settings.llm_model,
+            )
+
+    if provider == "anthropic":
+        if not settings.anthropic_api_key:
+            raise RuntimeError("ANTHROPIC_API_KEY not set. Update .env before running with llm_provider=anthropic")
+        from langchain_anthropic import ChatAnthropic
+        return ChatAnthropic(
+            model=settings.llm_model,
+            temperature=0,
+            anthropic_api_key=settings.anthropic_api_key,
+        )
+
+    if provider == "openai":
+        if not settings.openai_api_key:
+            raise RuntimeError("OPENAI_API_KEY not set. Update .env before running with llm_provider=openai")
+        try:
+            from langchain_openai import ChatOpenAI
+        except ImportError as exc:
+            raise RuntimeError(
+                "langchain-openai is not installed. Install it to use llm_provider=openai"
+            ) from exc
+        return ChatOpenAI(
+            model=settings.llm_model or "gpt-4o-mini",
+            temperature=0,
+            api_key=settings.openai_api_key,
+        )
+
+    raise RuntimeError(f"Unsupported llm_provider: {settings.llm_provider}")
+
+
 def _ensure_case_seeded(db_session, case_id: str, case_data: dict) -> None:
     """
     Ensure aml_cases + transactions have a record for the given case identifier.
@@ -251,9 +320,11 @@ def run(case_id: str) -> None:
     print(f"  LangGraph interrupt() HITL demo")
     print(f"  Thread ID = {case_id}\n")
 
-    # ── Build workflow (no LLM needed for retrieval-only demo) ────────────────
+    # ── Build workflow with provider-backed LLM from .env ─────────────────────
     settings = Settings()
     db_session = next(db_manager.get_session())
+    llm = _build_llm(settings)
+    print(f"  LLM provider: {settings.llm_provider}")
 
     print("  Initialising embedding service…", end=" ", flush=True)
     embedding_service = EmbeddingService()
@@ -267,7 +338,7 @@ def run(case_id: str) -> None:
     )
 
     workflow = AMLWorkflow(
-        llm=None,                       # LLM not required for HITL demo
+        llm=llm,
         embedding_service=embedding_service,
         hybrid_searcher=hybrid_searcher,
         db_session=db_session,
